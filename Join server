@@ -1,0 +1,184 @@
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local UIS = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local placeId = game.PlaceId
+
+--------------------------------------------------
+-- CONFIG KEY
+--------------------------------------------------
+local KEY = "REDA1234" -- Cambia la clave aquí
+
+--------------------------------------------------
+-- GUI KEY INPUT
+--------------------------------------------------
+local gui = Instance.new("ScreenGui")
+gui.Parent = player:WaitForChild("PlayerGui")
+gui.ResetOnSpawn = false
+
+local keyFrame = Instance.new("Frame")
+keyFrame.Parent = gui
+keyFrame.Size = UDim2.new(0, 300, 0, 150)
+keyFrame.Position = UDim2.new(0.5, -150, 0.4, 0)
+keyFrame.BackgroundColor3 = Color3.fromRGB(30,30,30)
+Instance.new("UICorner", keyFrame).CornerRadius = UDim.new(0,15)
+
+local title = Instance.new("TextLabel")
+title.Parent = keyFrame
+title.Size = UDim2.new(1,0,0,40)
+title.BackgroundTransparency = 1
+title.Text = "🔑 Introduce la KEY"
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+
+local textbox = Instance.new("TextBox")
+textbox.Parent = keyFrame
+textbox.Size = UDim2.new(0.8,0,0,40)
+textbox.Position = UDim2.new(0.1,0,0.4,0)
+textbox.BackgroundColor3 = Color3.fromRGB(50,50,50)
+textbox.TextColor3 = Color3.new(1,1,1)
+textbox.Font = Enum.Font.GothamBold
+textbox.TextSize = 16
+textbox.PlaceholderText = "Escribe la KEY"
+textbox.ClearTextOnFocus = false
+Instance.new("UICorner", textbox).CornerRadius = UDim.new(0,10)
+
+local submitBtn = Instance.new("TextButton")
+submitBtn.Parent = keyFrame
+submitBtn.Size = UDim2.new(0.5,0,0,35)
+submitBtn.Position = UDim2.new(0.25,0,0.75,0)
+submitBtn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+submitBtn.Text = "✔️ Validar"
+submitBtn.TextColor3 = Color3.new(1,1,1)
+submitBtn.Font = Enum.Font.GothamBold
+submitBtn.TextSize = 14
+Instance.new("UICorner", submitBtn).CornerRadius = UDim.new(0,10)
+
+--------------------------------------------------
+-- VALIDAR KEY
+--------------------------------------------------
+local unlocked = false
+
+submitBtn.MouseButton1Click:Connect(function()
+	if textbox.Text == KEY then
+		unlocked = true
+		keyFrame:TweenSizeAndPosition(UDim2.new(0,0,0,0), UDim2.new(0.5,0,0.4,0), "Out", "Quad", 0.3, true, function()
+			keyFrame.Visible = false
+		end)
+		print("KEY correcta ✅")
+	else
+		print("KEY incorrecta ❌")
+	end
+end)
+
+--------------------------------------------------
+-- SERVER BROWSER HUB
+--------------------------------------------------
+local frame = Instance.new("Frame")
+frame.Parent = gui
+frame.Size = UDim2.new(0, 260, 0, 200)
+frame.Position = UDim2.new(0.05, 0, 0.3, 0)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.BorderSizePixel = 0
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,16)
+frame.Visible = false -- se activa solo al desbloquear la key
+
+local titleHub = Instance.new("TextLabel")
+titleHub.Parent = frame
+titleHub.Size = UDim2.new(1,0,0,40)
+titleHub.BackgroundTransparency = 1
+titleHub.Text = "🎃 CREADO POR REDA"
+titleHub.TextColor3 = Color3.new(1,1,1)
+titleHub.Font = Enum.Font.GothamBold
+titleHub.TextSize = 16
+
+local function createButton(text, posY, callback)
+	local btn = Instance.new("TextButton")
+	btn.Parent = frame
+	btn.Size = UDim2.new(0.85,0,0,40)
+	btn.Position = UDim2.new(0.075,0,0,posY)
+	btn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+	btn.Text = text
+	btn.TextColor3 = Color3.new(1,1,1)
+	btn.Font = Enum.Font.GothamBold
+	btn.TextSize = 14
+	btn.BorderSizePixel = 0
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(0,12)
+	btn.MouseButton1Click:Connect(callback)
+	return btn
+end
+
+local rejoinBtn = createButton("🎃 Rejoin Server", 50, function()
+	if unlocked then
+		TeleportService:Teleport(placeId, player)
+	end
+end)
+
+local newServerBtn = createButton("🎃 Join New Server", 100, function()
+	if unlocked then
+		TeleportService:Teleport(placeId)
+	end
+end)
+
+local jobBtn = createButton("📋 Mostrar JobId", 150, function()
+	if unlocked then
+		print("JobId:", game.JobId)
+	end
+end)
+
+--------------------------------------------------
+-- DRAG PC + MÓVIL
+--------------------------------------------------
+local dragging = false
+local dragStart
+local startPos
+
+local function update(input)
+	local delta = input.Position - dragStart
+	frame.Position = UDim2.new(
+		0,
+		startPos.X.Offset + delta.X,
+		0,
+		startPos.Y.Offset + delta.Y
+	)
+end
+
+frame.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+	or input.UserInputType == Enum.UserInputType.Touch then
+		if unlocked then
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end
+end)
+
+UIS.InputChanged:Connect(function(input)
+	if dragging and (
+		input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch
+	) then
+		update(input)
+	end
+end)
+
+-- Mostrar HUB cuando se desbloquee la KEY
+spawn(function()
+	while true do
+		task.wait(0.1)
+		if unlocked then
+			frame.Visible = true
+			break
+		end
+	end
+end)
